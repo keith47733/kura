@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kura-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#27272A" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+    <linearGradient id="kura-beeswax" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D779" />
+      <stop offset="50%" stop-color="#E0B438" />
+      <stop offset="100%" stop-color="#C49622" />
+    </linearGradient>
+  </defs>
+  <!-- High-contrast Jet Ink / Charcoal architectural tile -->
+  <rect width="64" height="64" rx="15" fill="url(#kura-bg)" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="13.5" stroke="#3F3F46" stroke-opacity="0.65" stroke-width="1.5" />
+  <!-- Signature Kura Interlocking Aperture Rings in Luminous Beeswax Gold -->
+  <circle cx="27" cy="32" r="16" stroke="url(#kura-beeswax)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="42.5" cy="32" r="8.5" stroke="url(#kura-beeswax)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

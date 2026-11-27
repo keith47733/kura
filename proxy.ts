@@ -65,7 +65,21 @@ export async function proxy(request: NextRequest) {
   }
 
   // 1. If NOT authenticated and trying to access any protected route:
-  if (!isAuthenticated && !pathname.startsWith("/auth")) {
+  // Allow public metadata, icons, and web manifest endpoints for Vercel, bookmarks, and search engines
+  const isPublicMetadataRoute =
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/icon") ||
+    pathname.startsWith("/apple-icon") ||
+    pathname.startsWith("/apple-touch-icon") ||
+    pathname.startsWith("/opengraph-image") ||
+    pathname.startsWith("/twitter-image") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml";
+
+  if (!isAuthenticated && !isPublicMetadataRoute) {
     const authUrl = new URL("/auth", request.url);
     return NextResponse.redirect(authUrl);
   }
@@ -85,9 +99,9 @@ export const config = {
      * Match all request paths except:
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public images/svg assets
+     * - favicon.ico, icon, apple-icon, manifest, robots, sitemap, opengraph-image
+     * - public images/svg/ico/webmanifest assets
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|apple-touch-icon|manifest\\.webmanifest|manifest\\.json|robots\\.txt|sitemap\\.xml|opengraph-image|twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
   ],
 };

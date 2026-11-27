@@ -20,6 +20,18 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Kura | Personal Media Storehouse",
   description: "Japandi Minimalist Personal Media Storehouse",
+  applicationName: "Kura",
+  openGraph: {
+    title: "Kura | Personal Media Storehouse",
+    description: "Japandi Minimalist Personal Media Storehouse",
+    siteName: "Kura",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Kura | Personal Media Storehouse",
+    description: "Japandi Minimalist Personal Media Storehouse",
+  },
 };
 
 export default function RootLayout({
