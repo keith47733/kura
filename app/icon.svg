@@ -1,18 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="kura-bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#ECEAE4" />
-    </linearGradient>
     <linearGradient id="kura-beeswax" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#E5B83B" />
       <stop offset="50%" stop-color="#CC981E" />
       <stop offset="100%" stop-color="#A6750E" />
     </linearGradient>
   </defs>
-  <!-- Warm Japandi Ceramic / Stone Tile with Architectural Border -->
-  <rect x="1" y="1" width="62" height="62" rx="10" fill="url(#kura-bg-light)" stroke="#8E8E96" stroke-width="2" />
+  <!-- Solid Warm Japandi Ceramic Tile (#FAF9F5) so minimal SVG rasterizers never default to black -->
+  <rect x="1" y="1" width="62" height="62" rx="10" fill="#FAF9F5" stroke="#8E8E96" stroke-width="2" />
   <!-- Maximized Kura Interlocking Aperture Rings in Rich Beeswax Gold -->
-  <circle cx="27.9" cy="32" r="21" stroke="url(#kura-beeswax)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="46.4" cy="32" r="10.5" stroke="url(#kura-beeswax)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="27.9" cy="32" r="21" fill="none" stroke="#CC981E" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="27.9" cy="32" r="21" fill="none" stroke="url(#kura-beeswax)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="46.4" cy="32" r="10.5" fill="none" stroke="#CC981E" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="46.4" cy="32" r="10.5" fill="none" stroke="url(#kura-beeswax)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
