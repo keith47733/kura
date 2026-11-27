@@ -35,11 +35,12 @@ export async function getUserSessionAction(): Promise<AuthActionResult> {
         };
       }
     } catch {
-      // Fall through to simulated session check
+      // Supabase auth check failed
     }
+    return { success: false, user: null };
   }
 
-  // 2. Check fallback simulated session
+  // 2. Check fallback simulated session (only when Supabase is not configured)
   const simCookie = cookieStore.get(SIMULATED_SESSION_COOKIE);
   if (simCookie?.value) {
     try {

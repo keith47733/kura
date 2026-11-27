@@ -47,20 +47,20 @@ export async function proxy(request: NextRequest) {
         isAuthenticated = true;
       }
     } catch {
-      // Continue to simulated check
+      // Supabase auth check failed
     }
-  }
-
-  // Fallback: Check simulated user session cookie
-  const simCookie = request.cookies.get("koax_operator_session");
-  if (simCookie?.value) {
-    try {
-      const parsed = JSON.parse(simCookie.value);
-      if (parsed.email) {
-        isAuthenticated = true;
+  } else {
+    // Fallback (only when Supabase is NOT configured): Check simulated user session cookie
+    const simCookie = request.cookies.get("koax_operator_session");
+    if (simCookie?.value) {
+      try {
+        const parsed = JSON.parse(simCookie.value);
+        if (parsed.email) {
+          isAuthenticated = true;
+        }
+      } catch {
+        // Malformed cookie
       }
-    } catch {
-      // Malformed cookie
     }
   }
 

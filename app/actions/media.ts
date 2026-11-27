@@ -225,10 +225,12 @@ async function getAuthenticatedUser(): Promise<{
         };
       }
     } catch {
-      // Fall through to simulated check
+      // Supabase auth check failed
     }
+    return { supabase: supabaseClient, user: null };
   }
 
+  // Fallback (only when Supabase is NOT configured): simulated session cookie
   try {
     const cookieStore = await cookies();
     const simCookie = cookieStore.get("koax_operator_session");
