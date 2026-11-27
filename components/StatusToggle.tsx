@@ -18,16 +18,15 @@ export const STATUS_DEFINITIONS: StatusOption[] = [
     shortLabel: "WANT",
     fullLabel: "WANT",
     accentBg: "bg-coral",
-    activeHoverBg: "hover:bg-[#ffa080]",
+    activeHoverBg: "hover:bg-[#ff8c66]",
     activeHoverClass: "btn-status-want",
-    inactiveDarkHoverClass: "btn-status-want-inactive",
+    inactiveDarkHoverClass: "btn-status-want-dark-inactive",
     textColor: "text-zinc-950 font-black",
     activeRing: "ring-orange-500/30",
     shadowColor: "shadow-orange-500/25",
-    lightHoverBg:
-      "hover:bg-orange-100 hover:text-orange-950 hover:border-coral",
+    lightHoverBg: "btn-status-want-chip",
     darkHoverBg:
-      "hover:bg-zinc-600 hover:border-coral hover:text-white",
+      "hover:bg-coral/20 hover:text-orange-200 hover:border-coral/50",
     Icon: BookmarkIcon,
   },
   {
@@ -35,16 +34,15 @@ export const STATUS_DEFINITIONS: StatusOption[] = [
     shortLabel: "WATCHING",
     fullLabel: "WATCHING",
     accentBg: "bg-periwinkle",
-    activeHoverBg: "hover:bg-[#a5b4fc]",
+    activeHoverBg: "hover:bg-[#93a0f9]",
     activeHoverClass: "btn-status-watching",
-    inactiveDarkHoverClass: "btn-status-watching-inactive",
+    inactiveDarkHoverClass: "btn-status-watching-dark-inactive",
     textColor: "text-indigo-950 font-black",
     activeRing: "ring-indigo-500/30",
     shadowColor: "shadow-indigo-500/25",
-    lightHoverBg:
-      "hover:bg-indigo-100 hover:text-indigo-950 hover:border-periwinkle",
+    lightHoverBg: "btn-status-watching-chip",
     darkHoverBg:
-      "hover:bg-zinc-600 hover:border-periwinkle hover:text-white",
+      "hover:bg-indigo-500/20 hover:text-indigo-200 hover:border-indigo-400/50",
     Icon: EyeIcon,
   },
   {
@@ -52,16 +50,15 @@ export const STATUS_DEFINITIONS: StatusOption[] = [
     shortLabel: "WATCHED",
     fullLabel: "WATCHED",
     accentBg: "bg-mint",
-    activeHoverBg: "hover:bg-[#6ee7b7]",
+    activeHoverBg: "hover:bg-[#4ade80]",
     activeHoverClass: "btn-status-watched",
-    inactiveDarkHoverClass: "btn-status-watched-inactive",
+    inactiveDarkHoverClass: "btn-status-watched-dark-inactive",
     textColor: "text-emerald-950 font-black",
     activeRing: "ring-emerald-500/30",
     shadowColor: "shadow-emerald-500/25",
-    lightHoverBg:
-      "hover:bg-emerald-100 hover:text-emerald-950 hover:border-mint",
+    lightHoverBg: "btn-status-watched-chip",
     darkHoverBg:
-      "hover:bg-zinc-600 hover:border-mint hover:text-white",
+      "hover:bg-emerald-500/20 hover:text-emerald-200 hover:border-emerald-400/50",
     Icon: CheckCircleIcon,
   },
 ];
@@ -114,15 +111,17 @@ export function StatusToggleGroup({
         const isOptionDisabled = disabled || isWatchingMovie;
 
         let style = isDark
-          ? `border border-zinc-600 bg-zinc-700/90 text-white ${opt.darkHoverBg} ${opt.inactiveDarkHoverClass} rounded-xl ${buttonPaddingAndText} uppercase tracking-wider transition-all duration-150 shadow-xs hover:scale-[1.02]`
-          : `border border-zinc-200/90 bg-white text-zinc-800 ${opt.lightHoverBg} rounded-xl ${buttonPaddingAndText} uppercase tracking-wider transition-all duration-150 shadow-xs hover:scale-[1.02]`;
+          ? `border border-zinc-700/80 bg-zinc-800/60 text-zinc-300 ${opt.inactiveDarkHoverClass} rounded-xl ${buttonPaddingAndText} uppercase tracking-wider transition-all duration-150 backdrop-blur-md shadow-xs hover:scale-[1.02]`
+          : `border border-zinc-200/90 bg-[#F4F3F0] text-zinc-800 ${opt.lightHoverBg} rounded-xl ${buttonPaddingAndText} uppercase tracking-wider transition-all duration-150 shadow-xs hover:scale-[1.02]`;
 
-        if (isOptionDisabled) {
+        if (isWatchingMovie) {
           style = isDark
             ? `border border-zinc-800/40 bg-zinc-900/40 text-zinc-600 line-through cursor-not-allowed rounded-xl ${buttonPaddingAndText} uppercase opacity-40 select-none`
             : `bg-canvas/60 text-zinc-400 line-through cursor-not-allowed rounded-xl ${buttonPaddingAndText} uppercase opacity-40 select-none`;
         } else if (isActive) {
-          style = `${opt.accentBg} ${opt.textColor} font-mono font-black rounded-xl ${buttonPaddingAndText} uppercase tracking-wider shadow-lg ${opt.shadowColor} border ${isDark ? "border-white/70" : "border-zinc-900/15"} ${opt.activeHoverBg} ${opt.activeHoverClass} hover:scale-[1.03] transition-all duration-150`;
+          style = isDark
+            ? `${opt.value === "want_to_watch" ? "btn-status-want-dark-active" : opt.value === "watching" ? "btn-status-watching-dark-active" : "btn-status-watched-dark-active"} font-mono font-black rounded-xl ${buttonPaddingAndText} uppercase tracking-wider border hover:scale-[1.03] transition-all duration-150`
+            : `${opt.accentBg} ${opt.textColor} font-mono font-black rounded-xl ${buttonPaddingAndText} uppercase tracking-wider shadow-lg ${opt.shadowColor} border border-zinc-900/15 ${opt.activeHoverBg} ${opt.activeHoverClass} hover:scale-[1.03] transition-all duration-150`;
         }
 
         return (
@@ -249,7 +248,7 @@ export function StatusPopupButton({
                 const isOptionDisabled =
                   mediaType === "movie" && opt.value === "watching";
 
-                let chipStyle = `border border-zinc-200/90 bg-canvas text-zinc-800 ${opt.lightHoverBg} rounded-xl font-bold transition-all duration-150 hover:scale-[1.02]`;
+                let chipStyle = `border border-zinc-200/90 bg-canvas text-zinc-800 ${opt.lightHoverBg} ${opt.inactiveDarkHoverClass} rounded-xl font-bold transition-all duration-150 hover:scale-[1.02]`;
 
                 if (isOptionDisabled) {
                   chipStyle =

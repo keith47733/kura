@@ -149,6 +149,8 @@ export function getMergedSeedItems(): MergedMediaItem[] {
       next_air_date: media.next_air_date ?? media.release_date ?? null,
       next_episode_label: media.next_episode_label ?? null,
       overview: media.overview ?? null,
+      genre_ids: media.genre_ids ?? [],
+      genres: media.genres,
       status: userMedia.status,
       rating: userMedia.rating,
       updated_at: userMedia.updated_at,

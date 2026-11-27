@@ -99,12 +99,16 @@ export default function StatusRatingControl({
           title: media.title,
           media_type: media.media_type,
           poster_path: media.poster_path,
+          backdrop_path: media.backdrop_path,
           release_date: media.release_date,
           next_air_date: media.next_air_date,
           next_episode_label: media.next_episode_label,
           overview: media.overview,
           status: nextStatus,
           rating: nextRating,
+          genre_ids: media.genre_ids,
+          genres: media.genres,
+          tmdb_rating: media.tmdb_rating,
         });
 
         if (!res.ok) {

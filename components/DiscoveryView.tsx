@@ -257,9 +257,7 @@ export default function DiscoveryView({
         m.title.toLowerCase().includes(query),
       );
     }
-    return [...suggestions].sort(
-      (a, b) => (b.tmdb_rating ?? 0) - (a.tmdb_rating ?? 0),
-    );
+    return suggestions;
   }, [data.suggestions, minRatingFilter, localTitleFilter]);
 
   const activeSeed = data.seed;

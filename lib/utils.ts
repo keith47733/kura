@@ -176,3 +176,135 @@ export function calculateNextStatusFromEpisodes(
 
   return currentStatus;
 }
+
+/**
+ * Canonical TMDB Genre ID to clean display label mapping.
+ */
+export const TMDB_GENRE_NAMES: Record<number, string> = {
+  // Movies & Shared
+  28: "ACTION",
+  12: "ADVENTURE",
+  16: "ANIMATION",
+  35: "COMEDY",
+  80: "CRIME",
+  99: "DOCS",
+  18: "DRAMA",
+  10751: "FAMILY",
+  14: "FANTASY",
+  36: "HISTORY",
+  27: "HORROR",
+  10402: "MUSIC",
+  9648: "MYSTERY",
+  10749: "ROMANCE",
+  878: "SCI-FI",
+  10770: "TV MOVIE",
+  53: "THRILLER",
+  10752: "WAR",
+  37: "WESTERN",
+  // TV specific
+  10759: "ACTION",
+  10762: "KIDS",
+  10763: "NEWS",
+  10764: "REALITY",
+  10765: "SCI-FI",
+  10766: "SOAP",
+  10767: "TALK",
+  10768: "WAR",
+};
+
+/**
+ * Maps TMDB Genre IDs to discover filter keys when applicable.
+ */
+export const TMDB_GENRE_TO_KEY: Record<number, string> = {
+  28: "action",
+  10759: "action",
+  878: "scifi",
+  10765: "scifi",
+  27: "horror",
+  35: "comedy",
+  18: "drama",
+  99: "documentary",
+};
+
+/**
+ * Resolves a clean primary genre label (e.g. "SCI-FI", "ACTION") for compact card displays.
+ */
+export function getPrimaryGenre(item?: {
+  genre_ids?: number[];
+  genres?: Array<{ id: number; name: string }>;
+}): string | null {
+  if (!item) return null;
+
+  if (item.genres && item.genres.length > 0) {
+    for (const g of item.genres) {
+      if (TMDB_GENRE_NAMES[g.id]) {
+        return TMDB_GENRE_NAMES[g.id];
+      }
+      const name = g.name.trim().toUpperCase();
+      if (name === "SCIENCE FICTION") return "SCI-FI";
+      if (name === "ACTION & ADVENTURE") return "ACTION";
+      if (name === "SCI-FI & FANTASY") return "SCI-FI";
+      if (name === "DOCUMENTARY") return "DOCS";
+      if (name) return name;
+    }
+  }
+
+  if (item.genre_ids && item.genre_ids.length > 0) {
+    for (const id of item.genre_ids) {
+      if (TMDB_GENRE_NAMES[id]) {
+        return TMDB_GENRE_NAMES[id];
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolves all genres for an item with optional discovery link key for interactive pills.
+ */
+export function getGenreList(item?: {
+  genre_ids?: number[];
+  genres?: Array<{ id: number; name: string }>;
+}): Array<{ id: number; name: string; key?: string }> {
+  if (!item) return [];
+
+  const seen = new Set<string>();
+  const list: Array<{ id: number; name: string; key?: string }> = [];
+
+  if (item.genres && item.genres.length > 0) {
+    for (const g of item.genres) {
+      let name = TMDB_GENRE_NAMES[g.id] || g.name.toUpperCase();
+      if (name === "SCIENCE FICTION") name = "SCI-FI";
+      if (name === "ACTION & ADVENTURE") name = "ACTION";
+      if (name === "SCI-FI & FANTASY") name = "SCI-FI";
+      if (name === "DOCUMENTARY") name = "DOCS";
+
+      if (!seen.has(name)) {
+        seen.add(name);
+        list.push({
+          id: g.id,
+          name,
+          key: TMDB_GENRE_TO_KEY[g.id],
+        });
+      }
+    }
+    return list;
+  }
+
+  if (item.genre_ids && item.genre_ids.length > 0) {
+    for (const id of item.genre_ids) {
+      const name = TMDB_GENRE_NAMES[id];
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        list.push({
+          id,
+          name,
+          key: TMDB_GENRE_TO_KEY[id],
+        });
+      }
+    }
+  }
+
+  return list;
+}

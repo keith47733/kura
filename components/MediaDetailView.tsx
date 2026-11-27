@@ -5,7 +5,7 @@ import { CompassIcon, ProjectorIcon, TvIcon } from "@/components/Icons";
 import SearchBar from "@/components/SearchBar";
 import SeasonTrackerModal from "@/components/SeasonTrackerModal";
 import { StatusToggleGroup } from "@/components/StatusToggle";
-import { getDecadeFromDate } from "@/lib/utils";
+import { getGenreList } from "@/lib/utils";
 import {
   MediaDetailViewProps,
   MediaStatus,
@@ -35,6 +35,7 @@ export default function MediaDetailView({
   const [hoverRating, setHoverRating] = useState<number | null>(null);
 
   const isRatingEnabled = status === "watching" || status === "watched";
+  const genreList = useMemo(() => getGenreList(media), [media]);
 
   const initialSeasons = useMemo(() => {
     if (initialMedia.seasons && initialMedia.seasons.length > 0) {
@@ -140,6 +141,8 @@ export default function MediaDetailView({
           status: nextStatus,
           rating: nextRating,
           tmdb_rating: media.tmdb_rating ?? null,
+          genre_ids: media.genre_ids,
+          genres: media.genres,
         });
         setStatus(result.status);
         setRating(result.rating);
@@ -417,7 +420,7 @@ export default function MediaDetailView({
             />
 
             <Link
-              href={`/discover?type=${media.media_type}&seed=${media.tmdb_id}&decade=${getDecadeFromDate(media.release_date || media.next_air_date)}`}
+              href={`/discover?type=${media.media_type}&seed=${media.tmdb_id}`}
               className="btn-zinc-interactive shrink-0 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800 px-3 font-mono text-xs font-bold text-white shadow-sm transition-all duration-150 hover:bg-zinc-700 hover:text-white hover:scale-[1.02]"
               title="Discover similar titles"
             >
@@ -453,22 +456,22 @@ export default function MediaDetailView({
               {media.title}
             </h1>
 
-            {/* Under Title Metadata: ICON - YEAR - RATING (Matching Media Card syntax) */}
+            {/* Under Title Metadata: ICON - YEAR - RATING (Option 1: Cinematic Editorial) */}
             <div className="mb-6 flex flex-wrap items-center justify-center gap-2.5 font-mono text-sm uppercase tracking-wider sm:gap-3 sm:text-base md:justify-start md:text-lg">
-              {/* 1. Format Icon Badge (Enlarged to match font size) */}
+              {/* 1. Format Icon: Clean monochrome inline glyph */}
               {media.media_type === "tv" ? (
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-300 bg-indigo-100 shadow-xs sm:h-7.5 sm:w-7.5"
+                  className="inline-flex items-center text-zinc-400"
                   title="TV Show"
                 >
-                  <TvIcon className="h-4 w-4 text-zinc-950 stroke-[2.2] sm:h-4.5 sm:w-4.5" />
+                  <TvIcon className="h-5 w-5 sm:h-5.5 sm:w-5.5 stroke-[2]" />
                 </span>
               ) : (
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-amber-100 shadow-xs sm:h-7.5 sm:w-7.5"
+                  className="inline-flex items-center text-zinc-400"
                   title="Movie"
                 >
-                  <ProjectorIcon className="h-4 w-4 text-zinc-950 stroke-[2.2] sm:h-4.5 sm:w-4.5" />
+                  <ProjectorIcon className="h-5 w-5 sm:h-5.5 sm:w-5.5 stroke-[2]" />
                 </span>
               )}
 
@@ -489,16 +492,16 @@ export default function MediaDetailView({
               {/* 3. Bullet Separator */}
               <span className="text-zinc-600 select-none">•</span>
 
-              {/* 4. Rating */}
+              {/* 4. Rating: Clean typographic lockup with subtle hairline source tag */}
               {media.tmdb_rating !== undefined && media.tmdb_rating !== null ? (
-                <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                <span className="inline-flex items-center gap-2 font-bold text-white">
                   <span className="font-bold text-white">
                     {media.tmdb_rating.toFixed(1)}
                   </span>
                   <span className="text-base text-amber-400 font-black leading-none sm:text-lg">
                     ★
                   </span>
-                  <span className="font-semibold text-zinc-400">
+                  <span className="rounded-md border border-zinc-700/80 bg-zinc-800/60 px-1.5 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
                     {(media.rating_source || "imdb").toUpperCase()}
                   </span>
                 </span>
@@ -506,6 +509,27 @@ export default function MediaDetailView({
                 <span className="font-medium text-zinc-500">UNRATED</span>
               )}
             </div>
+
+            {/* Genre Pills: Interactive Discover Links */}
+            {genreList.length > 0 && (
+              <div className="mb-6 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                {genreList.map((g) => {
+                  const href = g.key
+                    ? `/discover?type=${media.media_type}&genre=${g.key}`
+                    : `/discover?type=${media.media_type}`;
+                  return (
+                    <Link
+                      key={g.id}
+                      href={href}
+                      className="rounded-xl border border-zinc-700/80 bg-zinc-800/80 px-3 py-1 font-mono text-xs font-bold text-zinc-300 uppercase shadow-xs transition-all hover:border-zinc-500 hover:bg-zinc-700 hover:text-white hover:scale-105 active:scale-95"
+                      title={`Discover more ${g.name} ${media.media_type === "movie" ? "movies" : "TV shows"}`}
+                    >
+                      {g.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Status Toggle Group (Equal column widths, ~15% reduced container width) */}
             <div className="mb-5 flex w-full justify-center md:justify-start">
@@ -613,6 +637,18 @@ export default function MediaDetailView({
                   "No detailed synopsis available for this title."}
               </p>
             </div>
+
+            {/* Starring Cast Strip */}
+            {media.cast && media.cast.length > 0 && (
+              <div className="mb-6 flex flex-wrap items-baseline justify-center md:justify-start gap-x-2 gap-y-1 font-mono text-xs sm:text-sm">
+                <span className="font-bold tracking-wider text-zinc-400 uppercase shrink-0">
+                  STARRING:
+                </span>
+                <span className="font-medium text-zinc-200">
+                  {media.cast.slice(0, 6).map((c) => c.name).join(", ")}
+                </span>
+              </div>
+            )}
 
             {/* Clean Season/Episode Summary: Grouped WATCH & AIR lines with vertically centered Tracker button */}
             {(media.media_type === "tv" || seasons.length > 0) && (

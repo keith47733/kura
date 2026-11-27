@@ -15,6 +15,13 @@ export interface MediaRecord {
   next_episode_label?: string | null;
   overview?: string | null;
   genre_ids?: number[];
+  genres?: Array<{ id: number; name: string }>;
+  cast?: Array<{
+    id: number;
+    name: string;
+    character?: string;
+    profile_path?: string | null;
+  }>;
   tmdb_rating?: number | null;
   rating_source?: "imdb" | "tmdb";
   number_of_seasons?: number;
@@ -85,6 +92,13 @@ export interface MergedMediaItem {
   updated_at?: string | null;
   seasons?: SeasonWireframeGroup[];
   genre_ids?: number[];
+  genres?: Array<{ id: number; name: string }>;
+  cast?: Array<{
+    id: number;
+    name: string;
+    character?: string;
+    profile_path?: string | null;
+  }>;
   tmdb_rating?: number | null;
   rating_source?: "imdb" | "tmdb";
   number_of_seasons?: number;
@@ -228,8 +242,18 @@ export interface TmdbDetailPayload {
   number_of_episodes?: number;
   status?: string;
   imdb_id?: string;
+  genres?: Array<{ id: number; name: string }>;
   external_ids?: {
     imdb_id?: string;
+  };
+  credits?: {
+    cast?: Array<{
+      id: number;
+      name: string;
+      character?: string;
+      profile_path?: string | null;
+      order?: number;
+    }>;
   };
   last_episode_to_air?: {
     season_number: number;
@@ -441,6 +465,8 @@ export interface SeasonTrackerModalProps {
     overview?: string | null;
     series_status?: string | null;
     tmdb_rating?: number | null;
+    genre_ids?: number[];
+    genres?: Array<{ id: number; name: string }>;
     seasons?: SeasonWireframeGroup[];
   };
   initialStatus: MediaStatus | null;

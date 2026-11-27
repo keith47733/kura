@@ -214,6 +214,8 @@ export default function SeasonTrackerModal({
               status: nextStatus,
               rating: nextRating,
               tmdb_rating: media.tmdb_rating ?? null,
+              genre_ids: media.genre_ids,
+              genres: media.genres,
             }),
           );
         }
@@ -298,6 +300,8 @@ export default function SeasonTrackerModal({
               status: nextStatus,
               rating: nextRating,
               tmdb_rating: media.tmdb_rating ?? null,
+              genre_ids: media.genre_ids,
+              genres: media.genres,
             }),
           );
         }
@@ -379,6 +383,8 @@ export default function SeasonTrackerModal({
               status: nextStatus,
               rating: nextRating,
               tmdb_rating: media.tmdb_rating ?? null,
+              genre_ids: media.genre_ids,
+              genres: media.genres,
             }),
           );
         }

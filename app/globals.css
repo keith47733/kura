@@ -44,46 +44,111 @@ body {
    that trigger reliably on all displays, browsers, and devices.
    ============================================================ */
 
-/* 1. Status: Active WANT (Coral) -> Noticeably lighter sunlit coral */
+/* ============================================================
+   STATUS CHIP HOVER & ACTIVE SYSTEM (Option 1: Cinematic Editorial)
+   Refined luminous glass tints for dark mode & high-contrast popovers
+   ============================================================ */
+
+/* 1. Status: WANT (Coral #ff7a50) */
+.btn-status-want-dark-active {
+  background-color: rgba(255, 122, 80, 0.22) !important;
+  border-color: rgba(255, 122, 80, 0.65) !important;
+  color: #fed7aa !important; /* orange-200 */
+  box-shadow: 0 0 16px rgba(255, 122, 80, 0.22) !important;
+}
+.btn-status-want-dark-active:hover {
+  background-color: rgba(255, 122, 80, 0.32) !important;
+  border-color: #ff7a50 !important;
+  color: #ffffff !important;
+  filter: brightness(1.1) !important;
+  box-shadow: 0 0 20px rgba(255, 122, 80, 0.35) !important;
+}
+.btn-status-want-dark-inactive:hover {
+  background-color: rgba(255, 122, 80, 0.18) !important;
+  border-color: rgba(255, 122, 80, 0.55) !important;
+  color: #fed7aa !important;
+  box-shadow: 0 0 14px rgba(255, 122, 80, 0.18) !important;
+}
 .btn-status-want:hover {
   background-color: #ffa080 !important;
   border-color: #ffb299 !important;
   color: #09090b !important;
-  filter: brightness(1.1) !important;
+  filter: brightness(1.05) !important;
 }
-/* Inactive WANT in dark theme (Detail View) -> visibly lighter zinc-600 with coral accent */
+.btn-status-want-chip:hover,
 .btn-status-want-inactive:hover {
-  background-color: #52525b !important; /* zinc-600 */
-  border-color: #ff7a50 !important;
-  color: #ffffff !important;
+  background-color: rgba(255, 122, 80, 0.14) !important;
+  border-color: rgba(255, 122, 80, 0.55) !important;
+  color: #9a3412 !important;
+  box-shadow: 0 0 10px rgba(255, 122, 80, 0.12) !important;
 }
 
-/* 2. Status: Active WATCHING (Periwinkle) -> Noticeably lighter lavender periwinkle */
+/* 2. Status: WATCHING (Periwinkle #818cf8) */
+.btn-status-watching-dark-active {
+  background-color: rgba(129, 140, 248, 0.22) !important;
+  border-color: rgba(129, 140, 248, 0.65) !important;
+  color: #c7d2fe !important; /* indigo-200 */
+  box-shadow: 0 0 16px rgba(129, 140, 248, 0.22) !important;
+}
+.btn-status-watching-dark-active:hover {
+  background-color: rgba(129, 140, 248, 0.32) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+  filter: brightness(1.1) !important;
+  box-shadow: 0 0 20px rgba(129, 140, 248, 0.35) !important;
+}
+.btn-status-watching-dark-inactive:hover {
+  background-color: rgba(129, 140, 248, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.55) !important;
+  color: #c7d2fe !important;
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.18) !important;
+}
 .btn-status-watching:hover {
   background-color: #a5b4fc !important;
   border-color: #c7d2fe !important;
   color: #0f172a !important;
-  filter: brightness(1.1) !important;
+  filter: brightness(1.05) !important;
 }
-/* Inactive WATCHING in dark theme (Detail View) -> visibly lighter zinc-600 with periwinkle accent */
+.btn-status-watching-chip:hover,
 .btn-status-watching-inactive:hover {
-  background-color: #52525b !important; /* zinc-600 */
-  border-color: #818cf8 !important;
-  color: #ffffff !important;
+  background-color: rgba(129, 140, 248, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.55) !important;
+  color: #3730a3 !important;
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.12) !important;
 }
 
-/* 3. Status: Active WATCHED (Mint) -> Noticeably lighter mint sorbet */
+/* 3. Status: WATCHED (Mint #34d399) */
+.btn-status-watched-dark-active {
+  background-color: rgba(52, 211, 153, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.65) !important;
+  color: #a7f3d0 !important; /* emerald-200 */
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.22) !important;
+}
+.btn-status-watched-dark-active:hover {
+  background-color: rgba(52, 211, 153, 0.32) !important;
+  border-color: #34d399 !important;
+  color: #ffffff !important;
+  filter: brightness(1.1) !important;
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.35) !important;
+}
+.btn-status-watched-dark-inactive:hover {
+  background-color: rgba(52, 211, 153, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #a7f3d0 !important;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.18) !important;
+}
 .btn-status-watched:hover {
   background-color: #6ee7b7 !important;
   border-color: #a7f3d0 !important;
   color: #022c22 !important;
-  filter: brightness(1.1) !important;
+  filter: brightness(1.05) !important;
 }
-/* Inactive WATCHED in dark theme (Detail View) -> visibly lighter zinc-600 with mint accent */
+.btn-status-watched-chip:hover,
 .btn-status-watched-inactive:hover {
-  background-color: #52525b !important; /* zinc-600 */
-  border-color: #34d399 !important;
-  color: #ffffff !important;
+  background-color: rgba(52, 211, 153, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #065f46 !important;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.12) !important;
 }
 
 /* 4. Generic dark utility buttons (BACK, FIND SIMILAR, SEASON TRACKER, MediaCard Compass) */

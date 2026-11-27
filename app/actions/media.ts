@@ -69,6 +69,7 @@ function sanitizeDate(val?: string | null): string | null {
 
 declare global {
   var __kuraTmdbRatingCache: Map<number, number> | undefined;
+  var __kuraTmdbGenreCache: Map<number, number[]> | undefined;
 }
 
 export function getTmdbRatingCache(): Map<number, number> {
@@ -76,6 +77,13 @@ export function getTmdbRatingCache(): Map<number, number> {
     globalThis.__kuraTmdbRatingCache = new Map<number, number>();
   }
   return globalThis.__kuraTmdbRatingCache;
+}
+
+export function getTmdbGenreCache(): Map<number, number[]> {
+  if (!globalThis.__kuraTmdbGenreCache) {
+    globalThis.__kuraTmdbGenreCache = new Map<number, number[]>();
+  }
+  return globalThis.__kuraTmdbGenreCache;
 }
 
 /**
@@ -128,9 +136,10 @@ export async function fetchTmdbRating(
   tmdbId: number,
   mediaType: MediaType = "movie",
 ): Promise<number | null> {
-  const cache = getTmdbRatingCache();
-  if (cache.has(tmdbId)) {
-    return cache.get(tmdbId) ?? null;
+  const ratingCache = getTmdbRatingCache();
+  const genreCache = getTmdbGenreCache();
+  if (ratingCache.has(tmdbId) && genreCache.has(tmdbId)) {
+    return ratingCache.get(tmdbId) ?? null;
   }
 
   try {
@@ -146,14 +155,27 @@ export async function fetchTmdbRating(
         vote_average?: number;
         imdb_id?: string;
         external_ids?: { imdb_id?: string };
+        genres?: Array<{ id: number; name: string }>;
       };
+
+      if (Array.isArray(data.genres) && data.genres.length > 0) {
+        genreCache.set(
+          tmdbId,
+          data.genres.map((g) => g.id),
+        );
+      }
+
+      // If rating was already cached, return it now that genres are stored
+      if (ratingCache.has(tmdbId)) {
+        return ratingCache.get(tmdbId) ?? null;
+      }
 
       // 1. Prioritize IMDb rating from OMDb
       const imdbId = data.external_ids?.imdb_id || data.imdb_id;
       if (imdbId) {
         const imdbRating = await fetchImdbRating(imdbId);
         if (typeof imdbRating === "number" && imdbRating > 0) {
-          cache.set(tmdbId, imdbRating);
+          ratingCache.set(tmdbId, imdbRating);
           return imdbRating;
         }
       }
@@ -161,7 +183,7 @@ export async function fetchTmdbRating(
       // 2. Fallback to TMDB vote average
       if (typeof data.vote_average === "number" && data.vote_average > 0) {
         const rating = Math.round(data.vote_average * 10) / 10;
-        cache.set(tmdbId, rating);
+        ratingCache.set(tmdbId, rating);
         return rating;
       }
     }
@@ -169,7 +191,7 @@ export async function fetchTmdbRating(
     // TMDB offline or network glitch fallback
   }
 
-  return null;
+  return ratingCache.get(tmdbId) ?? null;
 }
 
 /**
@@ -309,6 +331,7 @@ export async function searchAndMergeMedia(query: string): Promise<{
     backdrop_path?: string | null;
     release_date: string | null;
     overview: string | null;
+    genre_ids?: number[];
     tmdb_rating?: number | null;
   }> = [];
 
@@ -347,6 +370,10 @@ export async function searchAndMergeMedia(query: string): Promise<{
           if (rating !== null) {
             getTmdbRatingCache().set(item.id, rating);
           }
+          const genreIds = Array.isArray(item.genre_ids) ? item.genre_ids : [];
+          if (genreIds.length > 0) {
+            getTmdbGenreCache().set(item.id, genreIds);
+          }
           return {
             tmdb_id: item.id,
             title: item.title || item.name || `Untitled #${item.id}`,
@@ -355,6 +382,7 @@ export async function searchAndMergeMedia(query: string): Promise<{
             backdrop_path: item.backdrop_path ?? null,
             release_date: item.release_date || item.first_air_date || null,
             overview: item.overview ?? null,
+            genre_ids: genreIds,
             tmdb_rating: rating,
           };
         });
@@ -375,6 +403,7 @@ export async function searchAndMergeMedia(query: string): Promise<{
           poster_path: m.poster_path,
           release_date: m.release_date ?? null,
           overview: m.overview ?? null,
+          genre_ids: m.genre_ids ?? getTmdbGenreCache().get(m.tmdb_id) ?? [],
           tmdb_rating: m.tmdb_rating ?? null,
         });
       }
@@ -399,6 +428,10 @@ export async function searchAndMergeMedia(query: string): Promise<{
       status: matched?.status ?? null,
       rating: matched?.rating ?? null,
       updated_at: matched?.updated_at ?? null,
+      genre_ids:
+        raw.genre_ids && raw.genre_ids.length > 0
+          ? raw.genre_ids
+          : (getTmdbGenreCache().get(raw.tmdb_id) ?? []),
       tmdb_rating: raw.tmdb_rating ?? null,
       rating_source: matched?.status ? "imdb" : "tmdb",
       seasons:
@@ -479,6 +512,10 @@ export async function getTrackedMediaAction(): Promise<{
           getTmdbRatingCache().get(tmdbId) ??
           store.media.get(tmdbId)?.tmdb_rating ??
           null;
+        const cachedGenres =
+          getTmdbGenreCache().get(tmdbId) ??
+          store.media.get(tmdbId)?.genre_ids ??
+          [];
 
         return {
           tmdb_id: tmdbId,
@@ -495,6 +532,7 @@ export async function getTrackedMediaAction(): Promise<{
           status: row.status as MediaStatus,
           rating: row.rating !== null ? Number(row.rating) : null,
           updated_at: row.updated_at,
+          genre_ids: cachedGenres,
           tmdb_rating: cachedRating,
           rating_source: "imdb",
           seasons:
@@ -504,14 +542,22 @@ export async function getTrackedMediaAction(): Promise<{
         };
       });
 
-      // Batch resolve TMDB ratings concurrently for any missing items
-      const missingItems = items.filter((item) => item.tmdb_rating === null);
+      // Batch resolve TMDB ratings and genres concurrently for any missing items
+      const missingItems = items.filter(
+        (item) => item.tmdb_rating === null || !item.genre_ids || item.genre_ids.length === 0,
+      );
       if (missingItems.length > 0) {
         await Promise.allSettled(
           missingItems.map(async (item) => {
             const rating = await fetchTmdbRating(item.tmdb_id, item.media_type);
             if (rating !== null) {
               item.tmdb_rating = rating;
+            }
+            if (!item.genre_ids || item.genre_ids.length === 0) {
+              const genres = getTmdbGenreCache().get(item.tmdb_id);
+              if (genres && genres.length > 0) {
+                item.genre_ids = genres;
+              }
             }
           }),
         );
@@ -523,7 +569,7 @@ export async function getTrackedMediaAction(): Promise<{
 
   const wireframeItems = getMergedSeedItems();
   const missingWireframe = wireframeItems.filter(
-    (item) => item.tmdb_rating === null,
+    (item) => item.tmdb_rating === null || !item.genre_ids || item.genre_ids.length === 0,
   );
   if (missingWireframe.length > 0) {
     await Promise.allSettled(
@@ -531,6 +577,12 @@ export async function getTrackedMediaAction(): Promise<{
         const rating = await fetchTmdbRating(item.tmdb_id, item.media_type);
         if (rating !== null) {
           item.tmdb_rating = rating;
+        }
+        if (!item.genre_ids || item.genre_ids.length === 0) {
+          const genres = getTmdbGenreCache().get(item.tmdb_id);
+          if (genres && genres.length > 0) {
+            item.genre_ids = genres;
+          }
         }
       }),
     );
@@ -560,6 +612,8 @@ export async function upsertUserMediaAction(input: {
   status: MediaStatus | null;
   rating: number | null;
   tmdb_rating?: number | null;
+  genre_ids?: number[];
+  genres?: Array<{ id: number; name: string }>;
 }): Promise<{
   ok: boolean;
   status: MediaStatus | null;
@@ -576,6 +630,9 @@ export async function upsertUserMediaAction(input: {
   if (typeof input.tmdb_rating === "number" && input.tmdb_rating > 0) {
     getTmdbRatingCache().set(input.tmdb_id, input.tmdb_rating);
   }
+  if (Array.isArray(input.genre_ids) && input.genre_ids.length > 0) {
+    getTmdbGenreCache().set(input.tmdb_id, input.genre_ids);
+  }
 
   // Always update wireframe store so unauthenticated / local preview stays live
   const store = getWireframeStore();
@@ -585,6 +642,11 @@ export async function upsertUserMediaAction(input: {
     getTmdbRatingCache().get(input.tmdb_id) ??
     existingMedia?.tmdb_rating ??
     null;
+  const resolvedGenreIds =
+    input.genre_ids ??
+    getTmdbGenreCache().get(input.tmdb_id) ??
+    existingMedia?.genre_ids ??
+    [];
 
   store.media.set(input.tmdb_id, {
     tmdb_id: input.tmdb_id,
@@ -598,6 +660,8 @@ export async function upsertUserMediaAction(input: {
       input.next_episode_label ?? existingMedia?.next_episode_label ?? null,
     overview: input.overview ?? existingMedia?.overview ?? null,
     tmdb_rating: resolvedTmdbRating,
+    genre_ids: resolvedGenreIds,
+    genres: input.genres ?? existingMedia?.genres,
   });
 
   const existingUserMedia = store.userMedia.get(input.tmdb_id);
@@ -1317,6 +1381,14 @@ export async function getMediaDetailAction(
     name?: string;
     air_date?: string | null;
   } | null = existingMedia?.next_episode_to_air ?? null;
+  let genreIds: number[] = existingMedia?.genre_ids ?? [];
+  let genres: Array<{ id: number; name: string }> = existingMedia?.genres ?? [];
+  let cast: Array<{
+    id: number;
+    name: string;
+    character?: string;
+    profile_path?: string | null;
+  }> = existingMedia?.cast ?? [];
 
   try {
     let res: Response | null = null;
@@ -1326,7 +1398,7 @@ export async function getMediaDetailAction(
       // Concurrently probe both TV and Movie to resolve any TMDB ID collision
       const [tvRes, movieRes] = await Promise.all([
         fetch(
-          buildTmdbUrl(`/tv/${tmdbId}`, { append_to_response: "external_ids" }),
+          buildTmdbUrl(`/tv/${tmdbId}`, { append_to_response: "external_ids,credits" }),
           {
             headers: getTmdbHeaders(),
             cache: "no-store",
@@ -1334,7 +1406,7 @@ export async function getMediaDetailAction(
         ),
         fetch(
           buildTmdbUrl(`/movie/${tmdbId}`, {
-            append_to_response: "external_ids",
+            append_to_response: "external_ids,credits",
           }),
           {
             headers: getTmdbHeaders(),
@@ -1368,7 +1440,7 @@ export async function getMediaDetailAction(
     } else {
       res = await fetch(
         buildTmdbUrl(`/${mediaType}/${tmdbId}`, {
-          append_to_response: "external_ids",
+          append_to_response: "external_ids,credits",
         }),
         {
           headers: getTmdbHeaders(),
@@ -1380,7 +1452,7 @@ export async function getMediaDetailAction(
         const otherType: MediaType = mediaType === "movie" ? "tv" : "movie";
         const otherRes = await fetch(
           buildTmdbUrl(`/${otherType}/${tmdbId}`, {
-            append_to_response: "external_ids",
+            append_to_response: "external_ids,credits",
           }),
           {
             headers: getTmdbHeaders(),
@@ -1404,6 +1476,19 @@ export async function getMediaDetailAction(
       backdropPath = data.backdrop_path ?? backdropPath;
       releaseDate = data.release_date || data.first_air_date || releaseDate;
       overview = data.overview || overview;
+      if (Array.isArray(data.genres) && data.genres.length > 0) {
+        genres = data.genres;
+        genreIds = data.genres.map((g) => g.id);
+        getTmdbGenreCache().set(tmdbId, genreIds);
+      }
+      if (Array.isArray(data.credits?.cast) && data.credits.cast.length > 0) {
+        cast = data.credits.cast.slice(0, 10).map((c) => ({
+          id: c.id,
+          name: c.name,
+          character: c.character,
+          profile_path: c.profile_path ?? null,
+        }));
+      }
 
       // 1. Prioritize IMDb rating from OMDb
       const imdbId = data.external_ids?.imdb_id || data.imdb_id;
@@ -1493,6 +1578,9 @@ export async function getMediaDetailAction(
     next_episode_label: nextEpisodeLabel,
     overview,
     tmdb_rating: tmdbRating,
+    genre_ids: genreIds,
+    genres,
+    cast,
     number_of_seasons: numberOfSeasons,
     number_of_episodes: numberOfEpisodes,
     series_status: seriesStatus,
@@ -1513,6 +1601,9 @@ export async function getMediaDetailAction(
     status: userStatus,
     rating: userRating,
     updated_at: updatedAt,
+    genre_ids: genreIds,
+    genres,
+    cast,
     tmdb_rating: tmdbRating,
     rating_source: ratingSource,
     number_of_seasons: numberOfSeasons,
@@ -1542,8 +1633,54 @@ async function fetchTmdbRecommendationsWithFallback(
   const collected: RawTmdbRecommendation[] = [];
   const seenIds = new Set<number>();
 
+  const extractItems = (
+    results?: Array<
+      TmdbRawResult & { genre_ids?: number[]; vote_count?: number }
+    >,
+  ) => {
+    for (const item of results ?? []) {
+      if (!seenIds.has(item.id)) {
+        seenIds.add(item.id);
+
+        // Quality & credibility floor: skip unvetted or universally panned noise
+        if (typeof item.vote_count === "number" && item.vote_count < 20) continue;
+        if (
+          typeof item.vote_average === "number" &&
+          item.vote_average > 0 &&
+          item.vote_average < 5.0
+        ) {
+          continue;
+        }
+
+        const genreIds = item.genre_ids ?? [];
+        const rating =
+          typeof item.vote_average === "number" && item.vote_average > 0
+            ? Math.round(item.vote_average * 10) / 10
+            : null;
+
+        if (genreIds.length > 0) {
+          getTmdbGenreCache().set(item.id, genreIds);
+        }
+        if (rating !== null) {
+          getTmdbRatingCache().set(item.id, rating);
+        }
+
+        collected.push({
+          tmdb_id: item.id,
+          title: item.title || item.name || `Untitled #${item.id}`,
+          media_type: type,
+          poster_path: item.poster_path ?? null,
+          release_date: item.release_date || item.first_air_date || null,
+          overview: item.overview ?? null,
+          genre_ids: genreIds,
+          tmdb_rating: rating,
+        });
+      }
+    }
+  };
+
   try {
-    // 1. Try recommendations endpoint
+    // 1. Try recommendations endpoint (page 1)
     const recUrl = buildTmdbUrl(`/${type}/${tmdbId}/recommendations`, {
       page: String(page),
       language: "en-US",
@@ -1556,31 +1693,35 @@ async function fetchTmdbRecommendationsWithFallback(
 
     if (recRes.ok) {
       const recJson = (await recRes.json()) as {
-        results?: Array<TmdbRawResult & { genre_ids?: number[] }>;
+        results?: Array<
+          TmdbRawResult & { genre_ids?: number[]; vote_count?: number }
+        >;
       };
+      extractItems(recJson.results);
+    }
 
-      for (const item of recJson.results ?? []) {
-        if (!seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          collected.push({
-            tmdb_id: item.id,
-            title: item.title || item.name || `Untitled #${item.id}`,
-            media_type: type,
-            poster_path: item.poster_path ?? null,
-            release_date: item.release_date || item.first_air_date || null,
-            overview: item.overview ?? null,
-            genre_ids: item.genre_ids ?? [],
-            tmdb_rating:
-              typeof item.vote_average === "number"
-                ? Math.round(item.vote_average * 10) / 10
-                : null,
-          });
-        }
+    // 2. If recommendations are sparse (< 10), fetch the next page of recommendations
+    if (collected.length < 10) {
+      const recNextUrl = buildTmdbUrl(`/${type}/${tmdbId}/recommendations`, {
+        page: String(page + 1),
+        language: "en-US",
+      });
+      const recNextRes = await fetch(recNextUrl, {
+        headers: getTmdbHeaders(),
+        cache: "no-store",
+      });
+      if (recNextRes.ok) {
+        const recNextJson = (await recNextRes.json()) as {
+          results?: Array<
+            TmdbRawResult & { genre_ids?: number[]; vote_count?: number }
+          >;
+        };
+        extractItems(recNextJson.results);
       }
     }
 
-    // 2. If fewer than 10, fallback to /similar endpoint
-    if (collected.length < 10) {
+    // 3. If still fewer than 5, fallback to /similar endpoint as a last resort
+    if (collected.length < 5) {
       const simUrl = buildTmdbUrl(`/${type}/${tmdbId}/similar`, {
         page: String(page),
         language: "en-US",
@@ -1593,27 +1734,11 @@ async function fetchTmdbRecommendationsWithFallback(
 
       if (simRes.ok) {
         const simJson = (await simRes.json()) as {
-          results?: Array<TmdbRawResult & { genre_ids?: number[] }>;
+          results?: Array<
+            TmdbRawResult & { genre_ids?: number[]; vote_count?: number }
+          >;
         };
-
-        for (const item of simJson.results ?? []) {
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            collected.push({
-              tmdb_id: item.id,
-              title: item.title || item.name || `Untitled #${item.id}`,
-              media_type: type,
-              poster_path: item.poster_path ?? null,
-              release_date: item.release_date || item.first_air_date || null,
-              overview: item.overview ?? null,
-              genre_ids: item.genre_ids ?? [],
-              tmdb_rating:
-                typeof item.vote_average === "number"
-                  ? Math.round(item.vote_average * 10) / 10
-                  : null,
-            });
-          }
-        }
+        extractItems(simJson.results);
       }
     }
   } catch {
@@ -1689,11 +1814,20 @@ async function fetchTmdbDiscoverFallback(
   englishOnly = false,
 ): Promise<DiscoveredFallbackItem[]> {
   const eraDef = DISCOVERY_ERAS.find((e) => e.key === eraKey);
+
+  // Modern & all-time queries require high statistical reliability.
+  // Older eras (1980s, 1970s, pre-1970) have fewer total votes on TMDB, so we scale appropriately.
+  let minVoteCount = type === "movie" ? 300 : 100;
+  if (eraKey === "pre-1970" || eraKey === "1970+" || eraKey === "1980+") {
+    minVoteCount = type === "movie" ? 80 : 30;
+  }
+
   const queryParams: Record<string, string> = {
     language: "en-US",
     include_adult: includeAdult ? "true" : "false",
-    sort_by: "vote_average.desc",
-    "vote_count.gte": type === "movie" ? "100" : "40",
+    sort_by: "popularity.desc",
+    "vote_average.gte": type === "movie" ? "7.0" : "7.2",
+    "vote_count.gte": String(minVoteCount),
     page: String(page),
   };
 
@@ -1730,20 +1864,51 @@ async function fetchTmdbDiscoverFallback(
     });
     if (res.ok) {
       const json = (await res.json()) as { results?: TmdbRawResult[] };
-      return (json.results ?? []).map((item) => ({
-        id: item.id,
-        title: item.title || item.name || `Untitled #${item.id}`,
-        media_type: type,
-        poster_path: item.poster_path ?? null,
-        release_date: item.release_date || item.first_air_date || null,
-        overview: item.overview ?? null,
-        genre_ids:
-          (item as unknown as { genre_ids?: number[] }).genre_ids ?? [],
-        tmdb_rating:
+      let items = json.results ?? [];
+
+      // If strict filter yielded no results (e.g. very rare genre in pre-1970), retry with relaxed criteria
+      if (items.length === 0 && (genreId || eraKey !== "all")) {
+        const relaxedParams = {
+          ...queryParams,
+          "vote_average.gte": "6.0",
+          "vote_count.gte": "20",
+        };
+        const retryRes = await fetch(buildTmdbUrl(`/discover/${type}`, relaxedParams), {
+          headers: getTmdbHeaders(),
+          cache: "no-store",
+        });
+        if (retryRes.ok) {
+          const retryJson = (await retryRes.json()) as { results?: TmdbRawResult[] };
+          items = retryJson.results ?? [];
+        }
+      }
+
+      return items.map((item) => {
+        const rating =
           typeof item.vote_average === "number" && item.vote_average > 0
             ? Math.round(item.vote_average * 10) / 10
-            : null,
-      }));
+            : null;
+        const genreIds =
+          (item as unknown as { genre_ids?: number[] }).genre_ids ?? [];
+
+        if (genreIds.length > 0) {
+          getTmdbGenreCache().set(item.id, genreIds);
+        }
+        if (rating !== null) {
+          getTmdbRatingCache().set(item.id, rating);
+        }
+
+        return {
+          id: item.id,
+          title: item.title || item.name || `Untitled #${item.id}`,
+          media_type: type,
+          poster_path: item.poster_path ?? null,
+          release_date: item.release_date || item.first_air_date || null,
+          overview: item.overview ?? null,
+          genre_ids: genreIds,
+          tmdb_rating: rating,
+        };
+      });
     }
   } catch {
     // network fallback
@@ -1849,9 +2014,10 @@ export async function getDiscoveryRecommendationsAction(params: {
   }
 
   // --------------------------------------------------------------------------
-  // STEP 3: If recommendations are sparse or unseeded, query TMDB Discover by Rating
+  // STEP 3: If unseeded or if recommendations returned 0 items, query TMDB Discover
   // --------------------------------------------------------------------------
-  if (collectedPool.length < 20) {
+  const shouldFetchDiscover = !seedId || collectedPool.length === 0;
+  if (shouldFetchDiscover && collectedPool.length < 20) {
     const discoverResults = await fetchTmdbDiscoverFallback(
       activeType,
       activeEra,
@@ -1881,7 +2047,7 @@ export async function getDiscoveryRecommendationsAction(params: {
   // --------------------------------------------------------------------------
   // STEP 4: Wireframe Store Fallback (Guaranteed offline / mock items)
   // --------------------------------------------------------------------------
-  if (collectedPool.length < 10) {
+  if (collectedPool.length === 0) {
     const fallbackItems = Array.from(store.media.values())
       .filter((m) => m.media_type === activeType && m.tmdb_id !== seedId)
       .filter((m) =>
@@ -1908,16 +2074,11 @@ export async function getDiscoveryRecommendationsAction(params: {
   }
 
   // --------------------------------------------------------------------------
-  // STEP 5: Sort recommendations strictly based on TMDB Rating (Highest First)
+  // STEP 5: Preserve Natural Curated Order
+  // - In SEEDED mode: Preserves TMDB's collaborative filtering relevance order.
+  // - In UNSEEDED mode: Preserves TMDB's popularity rank among acclaimed titles.
+  // (Do not re-sort by raw vote_average, which destroys relevance and boosts niche titles)
   // --------------------------------------------------------------------------
-  collectedPool.sort((a, b) => {
-    const ratingA = a.tmdb_rating ?? 0;
-    const ratingB = b.tmdb_rating ?? 0;
-    if (ratingA !== ratingB) {
-      return ratingB - ratingA;
-    }
-    return (b.release_date || "").localeCompare(a.release_date || "");
-  });
 
   // Limit to 20 items for a generous 4-row grid
   const finalCandidates = collectedPool.slice(0, 20);
