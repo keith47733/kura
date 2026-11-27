@@ -43,7 +43,7 @@ async function MediaDetailLoader({
         </p>
         <div className="pt-2">
           <Link
-            href="/?view=library"
+            href="/"
             className="inline-block rounded-xl bg-zinc-600 px-5 py-2.5 font-mono text-xs font-bold tracking-wider text-white uppercase shadow-sm transition-colors hover:bg-zinc-500"
           >
             ← Return to Library

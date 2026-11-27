@@ -38,7 +38,7 @@ const NAV_ITEMS: NavItem[] = [
     id: "library",
     label: "Library",
     tooltip: "Media Library (All Tracked Media)",
-    href: "/?view=library",
+    href: "/",
     viewParam: "library",
     icon: LibraryIcon,
   },
@@ -100,9 +100,7 @@ function HeaderViewsNavigation() {
         const isDiscoverRoute =
           pathname.startsWith("/discover") && item.id === "discover";
         const isCalendarRoute =
-          (pathname === "/calendar" ||
-            (pathname === "/" && currentView === "calendar")) &&
-          item.id === "calendar";
+          pathname === "/calendar" && item.id === "calendar";
         const isLibraryActive =
           pathname === "/" &&
           (currentView === "library" ||

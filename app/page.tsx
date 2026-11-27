@@ -2,6 +2,7 @@ import { getTrackedMediaAction } from "@/app/actions/media";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import MainViewingPane from "@/components/MainViewingPane";
 import { HomePageProps, LocalViewMode } from "@/types";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -10,7 +11,6 @@ const VALID_VIEWS = new Set<LocalViewMode>([
   "want_to_watch",
   "watching",
   "watched",
-  "calendar",
 ]);
 
 async function MainViewLoader({
@@ -20,6 +20,9 @@ async function MainViewLoader({
 }) {
   await connection();
   const resolved = await searchParams;
+  if (resolved.view === "calendar") {
+    redirect("/calendar");
+  }
   const rawView = (resolved.view || "library") as LocalViewMode;
   const activeView: LocalViewMode = VALID_VIEWS.has(rawView)
     ? rawView
